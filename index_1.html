@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zero-Shot vs Few-Shot Showdown | Fatima Athar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1e222b;
+    --border: #2a2f3a;
+    --text-primary: #f2f3f5;
+    --text-secondary: #9aa1af;
+    --text-muted: #6b7280;
+    --blue: #2a78d6;
+    --green: #1baf7a;
+    --amber: #eda100;
+    --success: #2fbf71;
+    --danger: #e0605c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  header { margin-bottom: 2.5rem; }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-muted); margin: 0 0 8px;
+  }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--text-secondary); font-size: 15px; margin: 0; }
+  .meta { color: var(--text-muted); font-size: 13px; margin-top: 12px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 2rem; }
+  .tab {
+    flex: 1; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-secondary); font-size: 14px;
+    cursor: pointer; transition: all 0.15s ease; font-weight: 500;
+  }
+  .tab.active { background: var(--surface-2); color: var(--text-primary); border-color: var(--blue); }
+  .tab:hover:not(.active) { background: var(--surface-2); }
+
+  .scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 2rem; }
+  .score-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem; }
+  .score-card .label { font-size: 13px; color: var(--text-secondary); margin: 0 0 6px; }
+  .score-card .value { font-size: 28px; font-weight: 600; margin: 0 0 10px; }
+  .score-card .track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .score-card .fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 2rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; padding: 12px 14px; color: var(--text-muted); font-weight: 500; font-size: 12px;
+       text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .msg-col { max-width: 320px; color: var(--text-secondary); }
+  .correct-cell { color: var(--success); font-weight: 500; }
+  .wrong-cell { color: var(--danger); font-weight: 500; }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; }
+  .chart-card .card-title { font-size: 13px; color: var(--text-secondary); margin: 0 0 1rem; font-weight: 500; }
+  .legend { display: flex; gap: 16px; margin-bottom: 1rem; font-size: 12px; color: var(--text-secondary); }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  .reflection { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.3rem 1.5rem; }
+  .reflection .card-title { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px; font-weight: 500; }
+  .reflection p { margin: 0; font-size: 14.5px; color: var(--text-primary); }
+
+  footer { margin-top: 3rem; text-align: center; color: var(--text-muted); font-size: 12.5px; }
+  footer a { color: var(--text-secondary); }
+
+  .intro { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 2rem; }
+  .intro-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.3rem; }
+  .intro-card .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 6px; margin-bottom: 8px; }
+  .tag-zero { background: rgba(42,120,214,0.15); color: #6fa8e8; }
+  .tag-few { background: rgba(27,175,122,0.15); color: #5cd1a5; }
+  .intro-card p { margin: 0; font-size: 13.5px; color: var(--text-secondary); }
+
+  .accordion { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 2rem; overflow: hidden; }
+  .accordion-toggle {
+    width: 100%; background: none; border: none; color: var(--text-primary); font-size: 13.5px; font-weight: 500;
+    padding: 1rem 1.3rem; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .accordion-toggle .chev { color: var(--text-muted); transition: transform 0.2s ease; font-size: 12px; }
+  .accordion-toggle.open .chev { transform: rotate(180deg); }
+  .accordion-body { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
+  .accordion-body.open { max-height: 900px; }
+  .accordion-inner { padding: 0 1.3rem 1.3rem; }
+  .prompt-block { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem;
+    font-family: "SF Mono", Consolas, monospace; font-size: 12px; color: var(--text-secondary); white-space: pre-wrap;
+    margin-bottom: 10px; line-height: 1.6; }
+  .prompt-label { font-size: 12px; color: var(--text-muted); margin: 0 0 6px; font-weight: 500; }
+
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+  .badge-Complaint { background: rgba(224,96,92,0.15); color: #f0908d; }
+  .badge-Question { background: rgba(42,120,214,0.15); color: #6fa8e8; }
+  .badge-Praise { background: rgba(27,175,122,0.15); color: #5cd1a5; }
+
+  @media (max-width: 600px) {
+    .scoreboard { grid-template-columns: 1fr; }
+    .msg-col { max-width: 160px; }
+    .intro { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Prompt Engineering — Task 1</p>
+    <h1>Zero-shot vs few-shot showdown</h1>
+    <p class="subtitle">Classifying customer support messages as Complaint, Question, or Praise — compared across ChatGPT, Claude, and Gemini.</p>
+    <p class="meta">Fatima Athar · NeuroFive Solutions Internship · Generative AI &amp; Prompt Engineering</p>
+  </header>
+
+  <div class="intro">
+    <div class="intro-card">
+      <span class="tag tag-zero">Zero-shot</span>
+      <p>The model gets only the instruction — no examples. It has to infer the task purely from the wording.</p>
+    </div>
+    <div class="intro-card">
+      <span class="tag tag-few">Few-shot</span>
+      <p>The model sees 3 labeled examples first, then the real task — giving it a pattern to follow before it answers.</p>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <button class="accordion-toggle" id="acc-toggle" onclick="toggleAccordion()">
+      <span>View the exact prompts used</span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="accordion-body" id="acc-body">
+      <div class="accordion-inner">
+        <p class="prompt-label">Zero-shot prompt</p>
+        <div class="prompt-block">Classify each customer message below as "Complaint", "Question", or "Praise".
+
+1. "My order arrived broken, this is the second time this happened."
+2. "Do you offer refunds after 30 days?"
+...(all 10 messages)</div>
+        <p class="prompt-label">Few-shot prompt</p>
+        <div class="prompt-block">Classify each customer message below as "Complaint", "Question", or "Praise".
+
+Examples:
+Message: "This product broke after just one use, I want a refund."
+Label: Complaint
+
+Message: "How long does standard shipping usually take?"
+Label: Question
+
+Message: "Absolutely love this, best purchase I've made this year!"
+Label: Praise
+
+Now classify these messages using the same three labels:
+1. "My order arrived broken, this is the second time this happened."
+...(all 10 messages)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-zero" onclick="setMode('zero')">Zero-shot</button>
+    <button class="tab" id="tab-few" onclick="setMode('few')">Few-shot</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-card">
+      <p class="label">ChatGPT</p>
+      <p class="value" id="score-chatgpt">10/10</p>
+      <div class="track"><div class="fill" id="bar-chatgpt" style="width:100%;background:var(--blue);"></div></div>
+    </div>
+    <div class="score-card">
+      <p class="label">Claude</p>
+      <p class="value" id="score-claude">10/10</p>
+      <div class="track"><div class="fill" id="bar-claude" style="width:100%;background:var(--green);"></div></div>
+    </div>
+    <div class="score-card">
+      <p class="label">Gemini</p>
+      <p class="value" id="score-gemini">10/10</p>
+      <div class="track"><div class="fill" id="bar-gemini" style="width:100%;background:var(--amber);"></div></div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Message</th><th>Correct</th><th>ChatGPT</th><th>Claude</th><th>Gemini</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="chart-card">
+    <p class="card-title">Accuracy comparison</p>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--blue);"></span>Zero-shot</span>
+      <span><span class="swatch" style="background:var(--green);"></span>Few-shot</span>
+    </div>
+    <div style="position:relative;height:240px;">
+      <canvas id="chart" role="img" aria-label="Bar chart comparing zero-shot and few-shot accuracy for ChatGPT, Claude, and Gemini. All three tools scored 10 out of 10 in both modes.">All three tools scored a perfect 10 out of 10 in both zero-shot and few-shot modes.</canvas>
+    </div>
+  </div>
+
+  <div class="reflection">
+    <p class="card-title">Reflection</p>
+    <p id="reflection-text">All three tools classified every message correctly in both zero-shot and few-shot mode, so few-shot examples didn't change accuracy here. This makes sense given the task: the 10 messages had clear, unambiguous tone markers (a broken product, a refund request, thank-you praise), so all three models already had enough signal to classify correctly without examples. Few-shot prompting likely matters more on messages with mixed or subtle tone, sarcasm, or domain-specific jargon, where a bare instruction leaves more room for misreading. This suggests the value of few-shot prompting scales with task ambiguity, not task difficulty alone.</p>
+  </div>
+
+  <footer>
+    Built by Fatima Athar for NeuroFive Solutions internship · <a href="https://github.com/fatima-athar08" target="_blank">github.com/fatima-athar08</a>
+  </footer>
+</div>
+
+<script>
+const messages = [
+  {n:1, text:"My order arrived broken, this is the second time this happened.", correct:"Complaint"},
+  {n:2, text:"Do you offer refunds after 30 days?", correct:"Question"},
+  {n:3, text:"Your support team fixed my issue in 5 minutes, amazing service!", correct:"Praise"},
+  {n:4, text:"I've been waiting 2 weeks for a response and no one has replied.", correct:"Complaint"},
+  {n:5, text:"What payment methods do you accept for international orders?", correct:"Question"},
+  {n:6, text:"The delivery guy was so polite and the packaging was perfect, thank you!", correct:"Praise"},
+  {n:7, text:"I was charged twice for the same order, please fix this immediately.", correct:"Complaint"},
+  {n:8, text:"Can I change my shipping address after placing an order?", correct:"Question"},
+  {n:9, text:"Honestly didn't expect such fast shipping, you guys are the best!", correct:"Praise"},
+  {n:10, text:"The product I received doesn't match the description on your website.", correct:"Complaint"}
+];
+
+const perfect = ["Complaint","Question","Praise","Complaint","Question","Praise","Complaint","Question","Praise","Complaint"];
+
+const data = {
+  zero: { chatgpt: perfect, claude: perfect, gemini: perfect },
+  few:  { chatgpt: perfect, claude: perfect, gemini: perfect }
+};
+
+const reflections = {
+  zero: "In zero-shot mode, all three tools classified every message correctly (10/10 each). The messages had clear, unambiguous tone markers, which was likely enough signal on its own, without any examples to guide the model.",
+  few: "In few-shot mode, all three tools again scored 10/10. The labeled examples didn't change the outcome here since accuracy was already perfect, but they may still help with consistency and output format on harder, more ambiguous messages."
+};
+
+function toggleAccordion() {
+  const body = document.getElementById('acc-body');
+  const btn = document.getElementById('acc-toggle');
+  body.classList.toggle('open');
+  btn.classList.toggle('open');
+}
+
+let mode = 'zero';
+
+function renderTable() {
+  const body = document.getElementById('table-body');
+  body.innerHTML = '';
+  const d = data[mode];
+  messages.forEach((m, i) => {
+    const row = document.createElement('tr');
+    const cells = [m.n, m.text, m.correct, d.chatgpt[i], d.claude[i], d.gemini[i]];
+    cells.forEach((c, ci) => {
+      const td = document.createElement('td');
+      if (ci === 1) { td.className = 'msg-col'; td.textContent = c; }
+      else if (ci === 2) { td.innerHTML = '<span class="badge badge-' + c + '">' + c + '</span>'; }
+      else if (ci >= 3) {
+        const ok = c === m.correct;
+        td.innerHTML = '<span class="badge badge-' + c + '">' + c + '</span>' + (ok ? '' : ' <span class="wrong-cell">✕</span>');
+      }
+      else { td.textContent = c; }
+      row.appendChild(td);
+    });
+    body.appendChild(row);
+  });
+}
+
+function scoreOf(tool) {
+  return data[mode][tool].filter((v, i) => v === messages[i].correct).length;
+}
+
+function renderScores() {
+  ['chatgpt','claude','gemini'].forEach(tool => {
+    const s = scoreOf(tool);
+    document.getElementById('score-' + tool).textContent = s + '/10';
+    document.getElementById('bar-' + tool).style.width = (s * 10) + '%';
+  });
+  document.getElementById('reflection-text').textContent = reflections[mode];
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('tab-zero').classList.toggle('active', m === 'zero');
+  document.getElementById('tab-few').classList.toggle('active', m === 'few');
+  renderTable();
+  renderScores();
+}
+
+let chart;
+function renderChart() {
+  const ctx = document.getElementById('chart');
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['ChatGPT','Claude','Gemini'],
+      datasets: [
+        {label:'Zero-shot', data: [10,10,10], backgroundColor:'#2a78d6', borderRadius:4, maxBarThickness: 48},
+        {label:'Few-shot', data: [10,10,10], backgroundColor:'#1baf7a', borderRadius:4, maxBarThickness: 48}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        y:{ beginAtZero:true, max:10, ticks:{stepSize:2, color:'#9aa1af'}, grid:{color:'#2a2f3a'} },
+        x:{ ticks:{color:'#9aa1af'}, grid:{display:false} }
+      },
+      plugins:{ legend:{ display:false } }
+    }
+  });
+}
+
+renderTable();
+renderScores();
+renderChart();
+</script>
+</body>
+</html>

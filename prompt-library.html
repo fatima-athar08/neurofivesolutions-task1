@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Library v1 | Fatima Athar</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1e222b;
+    --border: #2a2f3a;
+    --text-primary: #f2f3f5;
+    --text-secondary: #9aa1af;
+    --text-muted: #6b7280;
+    --purple: #8b7fe8;
+    --teal: #33c9a3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  header { margin-bottom: 2.5rem; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--text-secondary); font-size: 15px; margin: 0; }
+  .meta { color: var(--text-muted); font-size: 13px; margin-top: 12px; }
+
+  .template-card {
+    background: var(--surface); border: 1px solid var(--purple); border-radius: 12px;
+    padding: 1.4rem 1.6rem; margin-bottom: 2rem;
+  }
+  .template-card .card-title { font-size: 13px; color: var(--purple); margin: 0 0 12px; font-weight: 600; letter-spacing: 0.02em; }
+  .template-line { display: flex; gap: 8px; margin-bottom: 8px; font-size: 13.5px; }
+  .template-line:last-child { margin-bottom: 0; }
+  .field-label { color: var(--purple); font-weight: 600; min-width: 90px; flex-shrink: 0; }
+  .field-value { color: var(--text-secondary); font-family: "SF Mono", Consolas, monospace; font-size: 12.5px; }
+
+  .section-title { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 1rem; font-weight: 600; }
+
+  .filter-row { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .filter-pill {
+    padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-secondary); font-size: 12.5px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .filter-pill.active { background: var(--teal); color: #052e24; border-color: var(--teal); font-weight: 500; }
+
+  .prompt-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.3rem 1.5rem; margin-bottom: 14px; transition: border-color 0.15s ease;
+  }
+  .prompt-card .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .platform-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+    background: rgba(51,201,163,0.15); color: var(--teal);
+  }
+  .prompt-num { color: var(--text-muted); font-size: 12px; }
+  .prompt-title { font-size: 15px; font-weight: 500; margin: 0 0 10px; }
+  .var-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .var-chip {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 6px; background: var(--surface-2);
+    color: var(--text-secondary); border: 1px solid var(--border);
+  }
+  .toggle-prompt {
+    font-size: 12px; color: var(--text-muted); background: none; border: none; cursor: pointer;
+    padding: 0; margin-bottom: 10px; text-decoration: underline;
+  }
+  .full-prompt {
+    display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.8rem 1rem; font-family: "SF Mono", Consolas, monospace; font-size: 11.5px;
+    color: var(--text-secondary); white-space: pre-wrap; margin-bottom: 12px; line-height: 1.6;
+  }
+  .full-prompt.open { display: block; }
+  .output-box {
+    background: rgba(51,201,163,0.06); border-left: 3px solid var(--teal); border-radius: 0 8px 8px 0;
+    padding: 0.9rem 1.1rem;
+  }
+  .output-label { font-size: 11px; color: var(--teal); font-weight: 600; margin: 0 0 6px; letter-spacing: 0.03em; text-transform: uppercase; }
+  .output-text { font-size: 13.5px; color: var(--text-primary); margin: 0; font-style: italic; }
+
+  .notes-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.3rem 1.5rem; margin-top: 2rem; }
+  .notes-card .card-title { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px; font-weight: 500; }
+  .notes-card p { margin: 0; font-size: 14.5px; }
+
+  footer { margin-top: 3rem; text-align: center; color: var(--text-muted); font-size: 12.5px; }
+  footer a { color: var(--text-secondary); }
+
+  @media (max-width: 600px) {
+    .field-label { min-width: 70px; }
+    .template-line { flex-direction: column; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Week 1 — Generative AI &amp; Prompt Engineering</p>
+    <h1>Prompt library v1</h1>
+    <p class="subtitle">A reusable Role + Context + Task + Format + Constraints template for social media captions, tested across 5 platforms and brands.</p>
+    <p class="meta">Fatima Athar · NeuroFive Solutions Internship</p>
+  </header>
+
+  <div class="template-card">
+    <p class="card-title">Master template</p>
+    <div class="template-line"><span class="field-label">Role</span><span class="field-value">You are a social media copywriter who writes {platform} captions for {brand_type}.</span></div>
+    <div class="template-line"><span class="field-label">Context</span><span class="field-value">The post is about {post_topic}. The target audience is {audience}.</span></div>
+    <div class="template-line"><span class="field-label">Task</span><span class="field-value">Write a caption that promotes this post and encourages engagement.</span></div>
+    <div class="template-line"><span class="field-label">Format</span><span class="field-value">{length} caption, tone: {tone}. Include 3-5 relevant hashtags at the end.</span></div>
+    <div class="template-line"><span class="field-label">Constraints</span><span class="field-value">Do not use more than 2 emojis. Do not make false claims unless stated in context.</span></div>
+  </div>
+
+  <p class="section-title">5 prompts from this template</p>
+  <div class="filter-row" id="filter-row"></div>
+
+  <div id="prompt-list"></div>
+
+  <div class="notes-card">
+    <p class="card-title">Notes</p>
+    <p>Using a single Role + Context + Task + Format + Constraints template made it possible to generate 5 distinct, platform-appropriate captions by changing only 3-4 variables each time, instead of rewriting the entire prompt from scratch. This structure kept the tone and audience consistent within each caption while allowing enough flexibility to adapt across very different platforms and brand types. It highlights the core value of reusable prompt templates: consistency in structure, with variation limited to only what actually needs to change.</p>
+  </div>
+
+  <footer>
+    Built by Fatima Athar for NeuroFive Solutions internship · <a href="https://github.com/fatima-athar08" target="_blank">github.com/fatima-athar08</a>
+  </footer>
+</div>
+
+<script>
+const prompts = [
+  {
+    platform: "Instagram", brand: "Fitness apparel", tone: "Energetic", audience: "Women 20-35, casual fitness",
+    full: `Role: You are a social media copywriter who writes Instagram captions for a fitness apparel brand.
+Context: The post is about a new set of running leggings launching this week. The target audience is women aged 20-35 who do casual fitness/running.
+Task: Write a caption that promotes this post and encourages engagement.
+Format: Short caption (2-3 sentences), tone: energetic and motivating. Include 3-5 relevant hashtags at the end.
+Constraints: Do not use more than 2 emojis. Do not make false claims (discounts, limited stock) unless explicitly stated in the context.`,
+    output: "Lace up, get moving, and meet your new favorite running leggings. 🏃‍♀️ Designed to keep up with every stride, they're ready for your next workout or weekend run—where are you wearing them first? 💪 #RunningGear #FitnessStyle #WomenWhoRun #Activewear #WorkoutMotivation"
+  },
+  {
+    platform: "LinkedIn", brand: "B2B SaaS startup", tone: "Professional, warm", audience: "Founders, tech professionals",
+    full: `Role: You are a social media copywriter who writes LinkedIn captions for a B2B SaaS startup.
+Context: The post is about the company reaching 10,000 users. The target audience is startup founders and tech professionals.
+Task: Write a caption that promotes this post and encourages engagement.
+Format: Medium-length caption (4-5 sentences), tone: professional but warm. Include 3-5 relevant hashtags at the end.
+Constraints: Do not use more than 2 emojis. Do not make false claims (discounts, limited stock) unless explicitly stated in the context.`,
+    output: "Today we're celebrating an exciting milestone—10,000 users. 🎉 This achievement reflects the trust of our customers, the dedication of our team, and the valuable feedback that has helped us improve every step of the way. We're grateful to everyone who has been part of this journey, and we're even more excited about what's ahead. Thank you for your support, and we'd love to hear: what's the most important feature you look for in a B2B SaaS platform? #SaaS #StartupJourney #B2B #TechInnovation #CustomerSuccess"
+  },
+  {
+    platform: "TikTok", brand: "Home bakery", tone: "Playful, casual", audience: "Young adults who love baking content",
+    full: `Role: You are a social media copywriter who writes TikTok captions for a home-bakery brand.
+Context: The post is about a behind-the-scenes video of decorating a birthday cake. The target audience is young adults who love baking content.
+Task: Write a caption that promotes this post and encourages engagement.
+Format: Short, punchy caption (1-2 sentences), tone: playful and casual. Include 3-5 relevant hashtags at the end.
+Constraints: Do not use more than 2 emojis. Do not make false claims (discounts, limited stock) unless explicitly stated in the context.`,
+    output: "The best part of baking? Watching the final details come together. 🎂 Which cake design would you want us to decorate next? ✨ #CakeDecorating #BehindTheScenes #HomeBakery #BakingTok #BirthdayCake"
+  },
+  {
+    platform: "Instagram", brand: "Independent bookstore", tone: "Warm, cozy", audience: "Book lovers 18-40",
+    full: `Role: You are a social media copywriter who writes Instagram captions for an independent bookstore.
+Context: The post is about a cozy autumn reading list recommendation. The target audience is book lovers aged 18-40.
+Task: Write a caption that promotes this post and encourages engagement.
+Format: Short caption (2-3 sentences), tone: warm and cozy. Include 3-5 relevant hashtags at the end.
+Constraints: Do not use more than 2 emojis. Do not make false claims (discounts, limited stock) unless explicitly stated in the context.`,
+    output: "There's nothing better than a cozy corner, a warm drink, and a great book as the seasons change. 🍂 Which title is on your autumn reading list, or what would you recommend to a fellow book lover? 📚 #AutumnReads #Bookstagram #CozyReads #IndependentBookstore #ReadingCommunity"
+  },
+  {
+    platform: "Facebook", brand: "Local restaurant", tone: "Friendly, inviting", audience: "Local families and couples",
+    full: `Role: You are a social media copywriter who writes Facebook captions for a local family-owned restaurant.
+Context: The post is about a weekend brunch special. The target audience is local families and couples in the area.
+Task: Write a caption that promotes this post and encourages engagement.
+Format: Medium caption (3-4 sentences), tone: friendly and inviting. Include 3-5 relevant hashtags at the end.
+Constraints: Do not use more than 2 emojis. Do not make false claims (discounts, limited stock) unless explicitly stated in the context.`,
+    output: "Weekends are made for great food and even better company! ☀️ Join us for our weekend brunch special and enjoy a relaxed meal with family or friends in a warm, welcoming atmosphere. We'd love to know—what's your must-have brunch dish when you go out? 🍳 #WeekendBrunch #FamilyRestaurant #EatLocal #BrunchTime #SupportLocal"
+  }
+];
+
+const platforms = ["All", ...new Set(prompts.map(p => p.platform))];
+let activeFilter = "All";
+
+function renderFilters() {
+  const row = document.getElementById('filter-row');
+  row.innerHTML = '';
+  platforms.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-pill' + (p === activeFilter ? ' active' : '');
+    btn.textContent = p;
+    btn.onclick = () => { activeFilter = p; renderFilters(); renderList(); };
+    row.appendChild(btn);
+  });
+}
+
+function renderList() {
+  const list = document.getElementById('prompt-list');
+  list.innerHTML = '';
+  prompts.forEach((p, i) => {
+    if (activeFilter !== 'All' && p.platform !== activeFilter) return;
+    const card = document.createElement('div');
+    card.className = 'prompt-card';
+    card.innerHTML = `
+      <div class="top-row">
+        <span class="platform-badge">${p.platform}</span>
+        <span class="prompt-num">Prompt ${i + 1} of 5</span>
+      </div>
+      <p class="prompt-title">${p.brand}</p>
+      <div class="var-row">
+        <span class="var-chip">tone: ${p.tone}</span>
+        <span class="var-chip">audience: ${p.audience}</span>
+      </div>
+      <button class="toggle-prompt" onclick="this.nextElementSibling.classList.toggle('open')">View full prompt</button>
+      <div class="full-prompt">${p.full}</div>
+      <div class="output-box">
+        <p class="output-label">Output</p>
+        <p class="output-text">${p.output}</p>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+renderFilters();
+renderList();
+</script>
+</body>
+</html>
